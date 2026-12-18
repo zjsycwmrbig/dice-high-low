@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>信号节点 — AI Games 模板示例</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <img src="./assets/logo.svg" alt="logo" class="logo" />
+      <div>
+        <h1>信号节点 (Signal Grid)</h1>
+        <p class="sub">AI Games 模板示例 · 存储命名空间: <code id="ns-label">loading...</code></p>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="row">
+        <span>当前步数: <strong id="moves">0</strong></span>
+        <span>通关次数: <strong id="wins">0</strong></span>
+        <button id="reset-btn" type="button">重新开局</button>
+      </div>
+      <div id="board" class="board" aria-label="3x3 Lights Out Board"></div>
+      <p class="hint">玩法：点击任意方块会翻转自身及上下左右相邻方块，全部点亮即通关。进度自动保存在与仓库 ID 绑定的浏览器缓存中。</p>
+    </section>
+
+    <section class="panel">
+      <h2>本地存档管理（可选推荐模式）</h2>
+      <div class="row">
+        <button id="export-btn" type="button">导出 JSON 存档</button>
+        <label class="file-btn">导入 JSON 存档<input id="import-input" type="file" accept="application/json" hidden /></label>
+        <button id="clear-save-btn" type="button" class="danger">清除本地存档</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>局域网联机示例（WebRTC 无服务器握手）</h2>
+      <p class="hint">状态: <strong id="lan-status">未连接</strong>（连接后双方点击将实时同步棋盘）</p>
+      <div class="row">
+        <button id="host-btn" type="button">1. 作为房主生成邀请码</button>
+        <button id="join-btn" type="button">2. 作为客机解析邀请码</button>
+        <button id="accept-btn" type="button">3. 房主确认回执码</button>
+      </div>
+      <textarea id="signal-io" rows="3" placeholder="在此复制或粘贴 Offer / Answer 握手码..."></textarea>
+    </section>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

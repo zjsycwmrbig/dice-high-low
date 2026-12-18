@@ -1,0 +1,39 @@
+{
+  "manifestVersion": "1.0",
+  "id": "zjsycwmrbig/ai-games-template",
+  "defaultLocale": "zh-CN",
+  "locales": {
+    "zh-CN": {
+      "name": "信号节点（模板示例）",
+      "summary": "基于 AI Games 模板构建的示例小游戏，演示仓库隔离本地存档、导入导出与局域网联机脚手架"
+    },
+    "en-US": {
+      "name": "Signal Grid (Template Demo)",
+      "summary": "Starter mini-game demonstrating repo-scoped browser storage, save import/export, and LAN WebRTC helper"
+    }
+  },
+  "logo": "./assets/logo.svg",
+  "entry": "./index.html",
+  "modes": [
+    "singleplayer",
+    "lan"
+  ],
+  "players": {
+    "min": 1,
+    "max": 2
+  },
+  "tags": [
+    "template",
+    "puzzle",
+    "starter"
+  ],
+  "features": {
+    "localSave": true,
+    "saveImportExport": true,
+    "cloudSave": false
+  },
+  "ai": {
+    "generatedBy": "template",
+    "engine": "vanilla-js"
+  }
+}
