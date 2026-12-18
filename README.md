@@ -1,14 +1,21 @@
-# AI Games Template
+# 双人骰子猜大小 (Dice High-Low Duo)
 
-AI Games Platform 官方小游戏模板仓库（推荐在 GitHub 仓库设置中勾选 **Template repository**，供平台“一键创建游戏仓库”调用）。
+基于 `zjsycwmrbig/ai-games-template` 构建的 **2 人专属无限轮数骰子猜大小** 浏览器小游戏，完美适配手机与电脑端。
 
-## 使用方式（人类 & AI 通用）
-1. 点击 **Use this template** 创建你的新游戏仓库。
-2. 让你的 AI Coding Agent 阅读本仓库根目录的 `AGENTS.md`，按你的想法修改或重写游戏内容。
-3. 本地运行 `node scripts/validate-manifest.mjs` 确认清单校验通过。
-4. 推送到 `main`，在 GitHub Settings -> Pages 选择 **GitHub Actions** 部署，并为仓库添加 Topic：`ai-minigame`。
+## 玩法与特性
 
-## 本地预览
+- **严格双人模式（2P Only）**：支持 **局域网 P2P 实时联机（WebRTC DataChannel，零后端）**，连接建立后自动锁定 1v1 房间；同时也支持 **同屏双人**（单设备轮流暗选，方便线下体验）。
+- **公平 3 骰规则**：每轮同时掷出 3 颗骰子（总点数 3–18）：
+  - **小（Small）**：总点数 `3–10`（108 种组合，50%）
+  - **大（Big）**：总点数 `11–18`（108 种组合，50%）
+  - **豹子彩蛋（Triple）**：3 颗点数完全相同时，猜中大小可获得 **双倍积分（+2 分）**！
+- **秘密下注 + 同步开盅**：双方各自秘密选择「押大」或「押小」并锁定，锁定后房主权威摇骰并实时同步至双方屏幕，同步播放骰子翻滚动画与结果揭晓。
+- **无限轮数 & 本地存档隔离**：不限回合数，自动使用 `RepoStorage`（命名空间 `aigame:zjsycwmrbig/dice-high-low:`）持久化双方比分、连胜与最近回合历史，支持 JSON 存档导出与导入。
+- **移动端 & 桌面端自适应**：支持单手触控大按钮、安全区适配、Web Audio 摇骰音效开关与中/英文切换。
+
+## 本地运行与校验
+
 ```bash
-python3 -m http.server 8081
+node scripts/validate-manifest.mjs
+python3 -m http.server 8080
 ```

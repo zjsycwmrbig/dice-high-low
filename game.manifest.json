@@ -1,31 +1,32 @@
 {
   "manifestVersion": "1.0",
-  "id": "zjsycwmrbig/ai-games-template",
+  "id": "zjsycwmrbig/dice-high-low",
   "defaultLocale": "zh-CN",
   "locales": {
     "zh-CN": {
-      "name": "信号节点（模板示例）",
-      "summary": "基于 AI Games 模板构建的示例小游戏，演示仓库隔离本地存档、导入导出与局域网联机脚手架"
+      "name": "双人骰子猜大小",
+      "summary": "仅限双人游玩的无限轮数骰子猜大小小游戏，支持局域网 P2P 实时联机与同屏双人对战，手机与电脑端全适配"
     },
     "en-US": {
-      "name": "Signal Grid (Template Demo)",
-      "summary": "Starter mini-game demonstrating repo-scoped browser storage, save import/export, and LAN WebRTC helper"
+      "name": "Dice High-Low Duo",
+      "summary": "Endless 2-player dice high-low duel over serverless LAN WebRTC or local pass-and-play, tailored for mobile and desktop"
     }
   },
   "logo": "./assets/logo.svg",
   "entry": "./index.html",
   "modes": [
-    "singleplayer",
     "lan"
   ],
   "players": {
-    "min": 1,
+    "min": 2,
     "max": 2
   },
   "tags": [
-    "template",
-    "puzzle",
-    "starter"
+    "dice",
+    "two-player",
+    "endless",
+    "lan",
+    "casual"
   ],
   "features": {
     "localSave": true,
@@ -33,7 +34,7 @@
     "cloudSave": false
   },
   "ai": {
-    "generatedBy": "template",
+    "generatedBy": "antigravity",
     "engine": "vanilla-js"
   }
 }

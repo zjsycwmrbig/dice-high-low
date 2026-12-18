@@ -1,51 +1,207 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>信号节点 — AI Games 模板示例</title>
-  <link rel="stylesheet" href="./src/style.css" />
-</head>
-<body>
-  <main class="app">
-    <header class="header">
-      <img src="./assets/logo.svg" alt="logo" class="logo" />
-      <div>
-        <h1>信号节点 (Signal Grid)</h1>
-        <p class="sub">AI Games 模板示例 · 存储命名空间: <code id="ns-label">loading...</code></p>
-      </div>
-    </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>双人骰子猜大小 · Dice High-Low Duo</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img src="./assets/logo.svg" alt="Dice High-Low Duo" class="brand-logo" />
+          <div class="brand-text">
+            <h1 id="app-title">双人骰子猜大小</h1>
+            <p id="app-subtitle">仅限 2 人 · 无限轮数 · 3 骰公平对战</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btn-sound" class="icon-btn" type="button" title="音效开关" aria-label="音效开关">
+            🔊
+          </button>
+          <button id="btn-lang" class="icon-btn" type="button" title="切换语言">
+            EN
+          </button>
+        </div>
+      </header>
 
-    <section class="panel">
-      <div class="row">
-        <span>当前步数: <strong id="moves">0</strong></span>
-        <span>通关次数: <strong id="wins">0</strong></span>
-        <button id="reset-btn" type="button">重新开局</button>
-      </div>
-      <div id="board" class="board" aria-label="3x3 Lights Out Board"></div>
-      <p class="hint">玩法：点击任意方块会翻转自身及上下左右相邻方块，全部点亮即通关。进度自动保存在与仓库 ID 绑定的浏览器缓存中。</p>
-    </section>
+      <!-- Mode Switcher -->
+      <nav class="mode-bar" aria-label="游玩模式">
+        <button id="mode-lan" class="mode-tab active" type="button">
+          <span class="dot" id="lan-dot"></span>
+          <span data-i18n="modeLan">局域网 1v1 联机</span>
+        </button>
+        <button id="mode-local" class="mode-tab" type="button">
+          <span data-i18n="modeLocal">同屏双人对战</span>
+        </button>
+      </nav>
 
-    <section class="panel">
-      <h2>本地存档管理（可选推荐模式）</h2>
-      <div class="row">
-        <button id="export-btn" type="button">导出 JSON 存档</button>
-        <label class="file-btn">导入 JSON 存档<input id="import-input" type="file" accept="application/json" hidden /></label>
-        <button id="clear-save-btn" type="button" class="danger">清除本地存档</button>
-      </div>
-    </section>
+      <!-- LAN Connection Panel (Collapsible) -->
+      <section id="lan-panel" class="card lan-panel">
+        <div class="panel-head">
+          <div class="panel-head-left">
+            <strong data-i18n="lanTitle">局域网双人房间（2/2 锁定）</strong>
+            <span id="lan-badge" class="badge badge-idle">未连接</span>
+          </div>
+          <button id="btn-toggle-lan" class="text-btn" type="button">收起</button>
+        </div>
 
-    <section class="panel">
-      <h2>局域网联机示例（WebRTC 无服务器握手）</h2>
-      <p class="hint">状态: <strong id="lan-status">未连接</strong>（连接后双方点击将实时同步棋盘）</p>
-      <div class="row">
-        <button id="host-btn" type="button">1. 作为房主生成邀请码</button>
-        <button id="join-btn" type="button">2. 作为客机解析邀请码</button>
-        <button id="accept-btn" type="button">3. 房主确认回执码</button>
-      </div>
-      <textarea id="signal-io" rows="3" placeholder="在此复制或粘贴 Offer / Answer 握手码..."></textarea>
-    </section>
-  </main>
-  <script type="module" src="./src/main.js"></script>
-</body>
+        <div id="lan-body" class="lan-body">
+          <p class="hint" id="lan-guide">
+            免服务器直连：房主创建房间码发给好友 → 好友粘贴后生成应答码发回房主 → 房主确认连接即可开局（仅限 2 人）。
+          </p>
+
+          <div class="lan-role-row">
+            <button id="btn-create-room" class="btn btn-primary" type="button">
+              1. 创建双人房间（房主）
+            </button>
+            <button id="btn-join-room" class="btn btn-secondary" type="button">
+              2. 粘贴房间码加入（客机）
+            </button>
+            <button id="btn-confirm-answer" class="btn btn-accent hidden" type="button">
+              3. 房主确认应答码
+            </button>
+            <button id="btn-disconnect" class="btn btn-danger hidden" type="button">
+              断开房间
+            </button>
+          </div>
+
+          <div class="signal-box">
+            <textarea
+              id="signal-io"
+              rows="3"
+              placeholder="在此复制或粘贴房间码 / 应答码..."
+              spellcheck="false"
+            ></textarea>
+            <div class="signal-actions">
+              <button id="btn-copy-code" class="btn btn-ghost btn-sm" type="button">
+                复制握手码
+              </button>
+              <button id="btn-paste-code" class="btn btn-ghost btn-sm" type="button">
+                粘贴握手码
+              </button>
+              <button id="btn-clear-code" class="btn btn-ghost btn-sm" type="button">
+                清空
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scoreboard (Strictly 2 Players) -->
+      <section class="scoreboard" aria-label="双人计分板">
+        <div id="card-p1" class="player-card">
+          <div class="player-meta">
+            <span class="role-tag" id="p1-role-tag">房主</span>
+            <input
+              id="p1-name"
+              class="name-input"
+              type="text"
+              maxlength="12"
+              value="玩家 1"
+              aria-label="玩家 1 昵称"
+            />
+          </div>
+          <div class="score-row">
+            <span id="p1-score" class="score-num">0</span>
+            <span id="p1-streak" class="streak-pill hidden">🔥 0</span>
+          </div>
+          <div id="p1-status" class="pick-status">等待下注</div>
+        </div>
+
+        <div class="round-center">
+          <div class="round-label" data-i18n="roundLabel">第</div>
+          <div id="round-number" class="round-num">1</div>
+          <div class="round-sub" data-i18n="roundEndless">无限轮</div>
+        </div>
+
+        <div id="card-p2" class="player-card">
+          <div class="player-meta">
+            <span class="role-tag" id="p2-role-tag">客机</span>
+            <input
+              id="p2-name"
+              class="name-input"
+              type="text"
+              maxlength="12"
+              value="玩家 2"
+              aria-label="玩家 2 昵称"
+            />
+          </div>
+          <div class="score-row">
+            <span id="p2-score" class="score-num">0</span>
+            <span id="p2-streak" class="streak-pill hidden">🔥 0</span>
+          </div>
+          <div id="p2-status" class="pick-status">等待加入</div>
+        </div>
+      </section>
+
+      <!-- Main Dice Table -->
+      <main class="card dice-table">
+        <div id="turn-banner" class="turn-banner">
+          请先连接局域网对手，或切换到「同屏双人对战」立即开玩
+        </div>
+
+        <div class="dice-tray" id="dice-tray" aria-live="polite">
+          <div class="die-slot" id="die-0"></div>
+          <div class="die-slot" id="die-1"></div>
+          <div class="die-slot" id="die-2"></div>
+        </div>
+
+        <div id="result-strip" class="result-strip">
+          <span id="result-total" class="result-total">3 颗骰子 · 3–10 为小 · 11–18 为大</span>
+          <span id="result-tag" class="result-tag hidden"></span>
+        </div>
+
+        <!-- Betting Controls (Thumb-Friendly) -->
+        <div id="bet-controls" class="bet-controls">
+          <button id="btn-bet-small" class="bet-btn bet-small" type="button">
+            <span class="bet-title" data-i18n="betSmall">押小</span>
+            <span class="bet-range">3 – 10 点</span>
+          </button>
+          <button id="btn-bet-big" class="bet-btn bet-big" type="button">
+            <span class="bet-title" data-i18n="betBig">押大</span>
+            <span class="bet-range">11 – 18 点</span>
+          </button>
+        </div>
+
+        <div id="next-round-wrap" class="next-round-wrap hidden">
+          <button id="btn-next-round" class="btn btn-accent btn-lg" type="button">
+            开启下一轮 🎲
+          </button>
+        </div>
+
+        <p class="rule-footnote" data-i18n="ruleFootnote">
+          规则：双方秘密选择押大或押小，锁定后同步摇出 3 颗骰子。猜中 +1 分；若摇出豹子（三骰同点）且猜中，额外触发双倍 +2 分！
+        </p>
+      </main>
+
+      <!-- History & Storage Controls -->
+      <section class="card footer-panel">
+        <div class="panel-head">
+          <strong data-i18n="historyTitle">最近战绩记录</strong>
+          <div class="storage-actions">
+            <button id="btn-export" class="btn btn-ghost btn-sm" type="button">导出存档</button>
+            <label class="btn btn-ghost btn-sm file-btn">
+              <span data-i18n="importSave">导入存档</span>
+              <input id="input-import" type="file" accept="application/json" hidden />
+            </label>
+            <button id="btn-reset" class="btn btn-ghost btn-sm danger-text" type="button">
+              重置比分
+            </button>
+          </div>
+        </div>
+        <ul id="history-list" class="history-list">
+          <li class="history-empty">暂无回合记录，开始第一轮摇骰吧！</li>
+        </ul>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
 </html>
