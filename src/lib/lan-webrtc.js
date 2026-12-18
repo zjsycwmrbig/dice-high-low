@@ -15,36 +15,6 @@
 
 export const DEFAULT_BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
 
-export async function detectLocalLanHost() {
-  if (typeof fetch !== "function" || typeof location === "undefined") {
-    return { isLocalHost: false, wsUrl: DEFAULT_BROKER_URL, rooms: [] };
-  }
-  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), 1200) : null;
-  try {
-    const res = await fetch("./api/lan-info", {
-      cache: "no-store",
-      signal: ctrl?.signal,
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.ok && data.wsPath) {
-        const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
-        return {
-          isLocalHost: true,
-          wsUrl: `${wsProto}//${location.host}${data.wsPath}`,
-          rooms: Array.isArray(data.rooms) ? data.rooms : [],
-        };
-      }
-    }
-  } catch {
-    // Not running under local lan-host.mjs
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-  return { isLocalHost: false, wsUrl: DEFAULT_BROKER_URL, rooms: [] };
-}
-
 const ICE_CONFIG = {
   iceServers: [
     { urls: "stun:stun.miwifi.com:3478" },
@@ -262,111 +232,6 @@ class MiniMqttClient {
   }
 }
 
-class LocalWsSignalClient {
-  constructor(url, onJsonMessage, onClose) {
-    this.url = url;
-    this.onJsonMessage = onJsonMessage;
-    this.onClose = onClose;
-    this.ws = null;
-    this.ready = false;
-    this.pingTimer = null;
-    this.closed = false;
-  }
-
-  connectAndSubscribe(topic, roomMeta = null) {
-    return new Promise((resolve, reject) => {
-      let ws;
-      try {
-        ws = new WebSocket(this.url);
-      } catch (err) {
-        reject(err);
-        return;
-      }
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          try {
-            ws.close();
-          } catch {
-            // ignore
-          }
-          reject(new Error(`本地局域网信令连接超时 (${this.url})`));
-        }
-      }, 5000);
-
-      ws.onopen = () => {
-        ws.send(JSON.stringify({ op: "subscribe", topic, roomMeta }));
-      };
-
-      ws.onmessage = (ev) => {
-        let msg;
-        try {
-          msg = JSON.parse(ev.data);
-        } catch {
-          return;
-        }
-        if (msg.op === "subscribed") {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timer);
-            this.ws = ws;
-            this.ready = true;
-            this.pingTimer = setInterval(() => {
-              if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-                this.ws.send(JSON.stringify({ op: "ping", ts: Date.now() }));
-              }
-            }, 25000);
-            resolve();
-          }
-        } else if (msg.op === "message") {
-          this.onJsonMessage(msg.payload);
-        }
-      };
-
-      ws.onerror = () => {
-        if (!settled) {
-          settled = true;
-          clearTimeout(timer);
-          reject(new Error(`无法连接本地局域网信令 (${this.url})`));
-        }
-      };
-
-      ws.onclose = () => {
-        clearTimeout(timer);
-        if (!settled) {
-          settled = true;
-          reject(new Error(`本地局域网信令连接关闭 (${this.url})`));
-          return;
-        }
-        this.ready = false;
-        clearInterval(this.pingTimer);
-        if (!this.closed && this.onClose) this.onClose();
-      };
-    });
-  }
-
-  publish(topic, obj) {
-    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
-    this.ws.send(JSON.stringify({ op: "publish", topic, payload: obj }));
-    return true;
-  }
-
-  close() {
-    this.closed = true;
-    this.ready = false;
-    clearInterval(this.pingTimer);
-    if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {
-        // ignore
-      }
-      this.ws = null;
-    }
-  }
-}
-
 export function normalizeBrokerUrl(input) {
   const raw = String(input || "").trim();
   if (!raw) return DEFAULT_BROKER_URL;
@@ -435,11 +300,7 @@ export class LanPeer {
     this.namespace = sanitizeNamespace(repoId);
     this.maxPlayers = Math.max(2, Number(maxPlayers) || 2);
     this.maxCodeLength = Math.max(1, Number(maxCodeLength) || 4);
-    this._explicitBroker = brokerUrl !== DEFAULT_BROKER_URL && Boolean(brokerUrl);
     this.brokerUrl = normalizeBrokerUrl(brokerUrl);
-    this.signalingMode = this.brokerUrl.endsWith("/lan-ws")
-      ? "local-lan-host"
-      : "public-wss";
 
     this.onMessage = onMessage || (() => {});
     this.onStatus = onStatus || (() => {});
@@ -495,37 +356,7 @@ export class LanPeer {
       peerCount: this.getPeerCount(),
       maxPlayers: this.maxPlayers,
       brokerUrl: this.brokerUrl,
-      signalingMode: this.signalingMode,
     };
-  }
-
-  async _createSignalClient(customBrokerUrl = "") {
-    if (customBrokerUrl) {
-      this.brokerUrl = normalizeBrokerUrl(customBrokerUrl);
-      this._explicitBroker = true;
-    } else if (!this._explicitBroker) {
-      const detected = await detectLocalLanHost();
-      if (detected.isLocalHost) {
-        this.brokerUrl = detected.wsUrl;
-      }
-    }
-
-    if (this.brokerUrl.endsWith("/lan-ws")) {
-      this.signalingMode = "local-lan-host";
-      return new LocalWsSignalClient(
-        this.brokerUrl,
-        (msg) => this._onSignal(msg),
-        () => this._handleSignalDisconnect()
-      );
-    }
-
-    this.signalingMode = "public-wss";
-    return new MiniMqttClient(
-      this.brokerUrl,
-      this.clientId,
-      (msg) => this._onSignal(msg),
-      () => this._handleSignalDisconnect()
-    );
   }
 
   _emitDiag(stage, note = "") {
@@ -549,6 +380,9 @@ export class LanPeer {
 
   async createRoom(customCode = "", customBrokerUrl = "") {
     this.close();
+    if (customBrokerUrl) {
+      this.brokerUrl = normalizeBrokerUrl(customBrokerUrl);
+    }
     this.role = "host";
     this.roomCode = customCode
       ? this.normalizeCode(customCode)
@@ -556,44 +390,43 @@ export class LanPeer {
     this.topic = `aigame/v1/${this.namespace}/${this.roomCode}/signal`;
 
     this.onStatus("connecting");
-    this.mqtt = await this._createSignalClient(customBrokerUrl);
-    const modeLabel =
-      this.signalingMode === "local-lan-host" ? "本机局域网信令" : "公网 WSS 信令";
-    this._emitDiag("connecting-broker", `正在连接${modeLabel}...`);
+    this._emitDiag("connecting-broker", `正在连接信令 ${this.brokerUrl}`);
 
-    await this.mqtt.connectAndSubscribe(this.topic, {
-      code: this.roomCode,
-      namespace: this.namespace,
-      maxPlayers: this.maxPlayers,
-    });
+    this.mqtt = new MiniMqttClient(
+      this.brokerUrl,
+      this.clientId,
+      (msg) => this._onSignal(msg),
+      () => this._handleSignalDisconnect()
+    );
+    await this.mqtt.connectAndSubscribe(this.topic);
     this._startHeartbeat();
     this.onStatus("waiting");
-    this._emitDiag(
-      "waiting-peer",
-      `房间 ${this.roomCode} 已就绪（${modeLabel}），等待玩家加入`
-    );
+    this._emitDiag("waiting-peer", `房间 ${this.roomCode} 已就绪，等待玩家加入`);
     return this.roomCode;
   }
 
   async joinRoom(rawCode, customBrokerUrl = "") {
     this.close();
+    if (customBrokerUrl) {
+      this.brokerUrl = normalizeBrokerUrl(customBrokerUrl);
+    }
     this.role = "guest";
     this.roomCode = this.normalizeCode(rawCode);
     this.topic = `aigame/v1/${this.namespace}/${this.roomCode}/signal`;
 
     this.onStatus("connecting");
-    this.mqtt = await this._createSignalClient(customBrokerUrl);
-    const modeLabel =
-      this.signalingMode === "local-lan-host" ? "本机局域网信令" : "公网 WSS 信令";
-    this._emitDiag("connecting-broker", `正在连接${modeLabel}...`);
+    this._emitDiag("connecting-broker", `正在连接信令 ${this.brokerUrl}`);
 
+    this.mqtt = new MiniMqttClient(
+      this.brokerUrl,
+      this.clientId,
+      (msg) => this._onSignal(msg),
+      () => this._handleSignalDisconnect()
+    );
     await this.mqtt.connectAndSubscribe(this.topic);
     this._startHeartbeat();
     this.onStatus("waiting");
-    this._emitDiag(
-      "searching-host",
-      `正在通过${modeLabel}探测房间 ${this.roomCode} 的房主...`
-    );
+    this._emitDiag("searching-host", `正在探测房间 ${this.roomCode} 的房主...`);
 
     let attempts = 0;
     const sendJoin = () => {

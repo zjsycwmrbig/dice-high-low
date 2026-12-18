@@ -13,14 +13,9 @@
 - **无限轮数 & 本地存档隔离**：不限回合数，自动使用 `RepoStorage`（命名空间 `aigame:zjsycwmrbig/dice-high-low:`）持久化双方比分、连胜与最近回合历史，支持 JSON 存档导出与导入。
 - **移动端 & 桌面端自适应**：支持单手触控大按钮、安全区适配、Web Audio 摇骰音效开关与中/英文切换。
 
-## 本地运行与纯离线局域网房主模式
+## 本地运行与校验
 
 ```bash
-# 校验清单
 node scripts/validate-manifest.mjs
-
-# 启动本机局域网房主宿主（100% 离线，零公网依赖，内置静态服务 + WS 信令 + 局域网房间自动发现）
-node scripts/lan-host.mjs
+python3 -m http.server 8080
 ```
-
-启动后终端会打印本机局域网地址（如 `http://192.168.x.x:8080/`），同一 Wi-Fi 下的手机/电脑打开即可自动识别本机局域网模式并一键发现/加入房间。

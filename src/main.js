@@ -1,5 +1,5 @@
 import { RepoStorage, resolveRepoId } from "./lib/repo-storage.js";
-import { LanPeer, detectLocalLanHost } from "./lib/lan-webrtc.js";
+import { LanPeer } from "./lib/lan-webrtc.js";
 
 const SCHEMA_VERSION = 1;
 const MAX_HISTORY = 40;
@@ -27,10 +27,6 @@ const I18N = {
     connected: "2/2 已联机",
     transportP2P: "⚡ 局域网 P2P",
     transportRelay: "☁️ 中继通道",
-    transportLocal: "🏠 本机直连",
-    localHostMode: "🏠 本机纯局域网模式（0 公网）",
-    refreshRooms: "刷新房间",
-    noLocalRooms: "当前局域网暂无活跃房间，点击上方「创建房间」即可开房",
     advancedHostSummary: "高级：指定局域网主机 / 自定义信令地址（可选）",
     advancedHostHint:
       "说明：GitHub Pages 为 HTTPS 页面，浏览器会拦截明文 ws:// 内网 IP；如需纯离线内网 IP 探测，请配置 wss:// 或通过局域网 HTTP 打开本游戏。",
@@ -101,10 +97,6 @@ const I18N = {
     connected: "2/2 Connected",
     transportP2P: "⚡ LAN P2P",
     transportRelay: "☁️ Relay",
-    transportLocal: "🏠 Local LAN",
-    localHostMode: "🏠 Local Offline LAN Host (0 Internet)",
-    refreshRooms: "Refresh",
-    noLocalRooms: "No active LAN rooms yet. Tap Create Room to host one.",
     advancedHostSummary: "Advanced: Custom LAN Host / Signaling URL (Optional)",
     advancedHostHint:
       "Note: HTTPS pages block insecure ws:// LAN IPs (Mixed Content). Use wss:// or open via local HTTP for offline LAN IP probing.",
@@ -289,10 +281,6 @@ const el = {
   lanTransportPill: document.getElementById("lan-transport-pill"),
   lanRttPill: document.getElementById("lan-rtt-pill"),
   lanDiagBar: document.getElementById("lan-diag-bar"),
-  brokerUrlInput: document.getElementById("broker-url-input"),
-  localRoomsBox: document.getElementById("local-rooms-box"),
-  localRoomsList: document.getElementById("local-rooms-list"),
-  btnRefreshRooms: document.getElementById("btn-refresh-rooms"),
   btnToggleLan: document.getElementById("btn-toggle-lan"),
   lanBody: document.getElementById("lan-body"),
   lanGuide: document.getElementById("lan-guide"),
@@ -371,11 +359,8 @@ let lanRole = "none"; // "none" | "host" | "guest"
 let lanStatus = "idle"; // "idle" | "connecting" | "waiting" | "connected"
 let activeRoomCode = "";
 let lanTransport = "none"; // "none" | "webrtc" | "relay"
-let lanSignalingMode = "public-wss";
 let lanRttMs = null;
 let lanDiagNote = "";
-let isLocalHostEnv = false;
-let localDiscoveredRooms = [];
 let lanCollapsed = false;
 let localMyPick = null; // used by guest to remember own pick before reveal
 let state = createDefaultState();
@@ -718,16 +703,13 @@ function createPeerInstance(role) {
   resetPeer();
   lanRole = role;
   lanStatus = "connecting";
-  const customBroker = el.brokerUrlInput.value.trim();
   peer = new LanPeer({
     repoId: currentRepoId,
     maxPlayers: 2,
     maxCodeLength: 4,
-    brokerUrl: customBroker || undefined,
     onMessage: handleLanMessage,
     onDiagnostics: (info) => {
       lanTransport = info.transport || "none";
-      lanSignalingMode = info.signalingMode || "public-wss";
       lanRttMs = info.rttMs ?? null;
       if (info.note) lanDiagNote = info.note;
       render();
@@ -855,26 +837,7 @@ function render() {
   el.lanTransportPill.classList.toggle("hidden", !showTransport);
   if (showTransport) {
     el.lanTransportPill.textContent =
-      lanTransport === "webrtc"
-        ? t("transportP2P")
-        : lanSignalingMode === "local-lan-host"
-        ? t("transportLocal")
-        : t("transportRelay");
-  }
-
-  // Local LAN Host room discovery panel
-  el.localRoomsBox.classList.toggle("hidden", !isLocalHostEnv);
-  if (isLocalHostEnv) {
-    if (!localDiscoveredRooms.length) {
-      el.localRoomsList.innerHTML = `<span>${t("noLocalRooms")}</span>`;
-    } else {
-      el.localRoomsList.innerHTML = localDiscoveredRooms
-        .map(
-          (r) =>
-            `<button class="room-chip" type="button" data-join-code="${r.code}">#${r.code} → 加入</button>`
-        )
-        .join("");
-    }
+      lanTransport === "webrtc" ? t("transportP2P") : t("transportRelay");
   }
 
   const showRtt = lanStatus === "connected" && typeof lanRttMs === "number";
@@ -892,7 +855,6 @@ function render() {
   el.btnCreateRoom.disabled = isBusyOrConnected;
   el.btnJoinRoom.disabled = isBusyOrConnected;
   el.roomCodeInput.disabled = isBusyOrConnected;
-  el.brokerUrlInput.disabled = isBusyOrConnected;
   el.btnDisconnect.classList.toggle("hidden", lanStatus === "idle");
   el.roomCodeDisplay.classList.toggle("hidden", !activeRoomCode);
   if (activeRoomCode) {
@@ -1114,18 +1076,6 @@ function bindEvents() {
     }
   });
 
-  el.btnRefreshRooms.addEventListener("click", async () => {
-    await refreshLocalRooms();
-    render();
-  });
-
-  el.localRoomsList.addEventListener("click", (ev) => {
-    const btn = ev.target.closest("button[data-join-code]");
-    if (!btn || lanStatus !== "idle") return;
-    el.roomCodeInput.value = btn.dataset.joinCode || "";
-    doJoinRoom();
-  });
-
   // Nickname inputs
   el.p1Name.addEventListener("change", () => {
     state.p1Name = el.p1Name.value.trim().slice(0, 12) || "玩家 1";
@@ -1220,12 +1170,6 @@ function bindEvents() {
   });
 }
 
-async function refreshLocalRooms() {
-  const detected = await detectLocalLanHost();
-  isLocalHostEnv = detected.isLocalHost;
-  localDiscoveredRooms = detected.rooms || [];
-}
-
 async function init() {
   const repoId = await resolveRepoId("./game.manifest.json");
   currentRepoId = repoId;
@@ -1233,7 +1177,6 @@ async function init() {
   loadSavedState();
   renderDice(state.dice);
   bindEvents();
-  await refreshLocalRooms();
   render();
 }
 

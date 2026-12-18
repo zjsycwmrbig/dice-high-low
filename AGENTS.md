@@ -21,9 +21,8 @@
    - Prefer reusing `src/lib/repo-storage.js` (already wired to read `game.manifest.json -> id`).
 2. **Save Import / Export**:
    - If the game has persistent progress, provide JSON export/import so players can back up or transfer saves across devices without a backend.
-3. **LAN Multiplayer (Optional — Dual-Track)**:
-   - If `"lan"` is declared in `modes`, reuse `src/lib/lan-webrtc.js` (Host-Authoritative Star Topology) with a **short room key of at most 4 characters** (default: 4-digit numeric code, e.g. `4827`), unless the game author explicitly customizes `maxCodeLength`.
-   - Keep `scripts/lan-host.mjs` intact so players can also run `node scripts/lan-host.mjs` for **100% offline LAN hosting, signaling, and room discovery** without any public server.
+3. **LAN Multiplayer (Optional)**:
+   - If `"lan"` is declared in `modes`, reuse `src/lib/lan-webrtc.js` (Host-Authoritative Star Topology) with a **short room key of at most 4 characters** (default: 4-digit numeric code, e.g. `4827`), unless the game author explicitly customizes `maxCodeLength`. Do NOT require players to manually copy/paste raw SDP strings.
 4. **Cloud Persistence (Optional)**:
    - See `docs/AI_DEV_GUIDE.md` for Private Gist / GitHub Issue patterns. Never hardcode API tokens or secrets.
 
