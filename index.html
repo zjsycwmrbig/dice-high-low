@@ -45,8 +45,10 @@
       <section id="lan-panel" class="card lan-panel">
         <div class="panel-head">
           <div class="panel-head-left">
-            <strong data-i18n="lanTitle">局域网双人房间（2/2 锁定）</strong>
+            <strong data-i18n="lanTitle">局域网双人房间（4 位密钥 · 2/2 锁定）</strong>
             <span id="lan-badge" class="badge badge-idle">未连接</span>
+            <span id="lan-transport-pill" class="badge badge-transport hidden"></span>
+            <span id="lan-rtt-pill" class="badge badge-rtt hidden"></span>
           </div>
           <button id="btn-toggle-lan" class="text-btn" type="button">收起</button>
         </div>
@@ -85,6 +87,24 @@
               断开房间
             </button>
           </div>
+
+          <div id="lan-diag-bar" class="lan-diag-bar hidden" aria-live="polite"></div>
+
+          <details class="lan-advanced">
+            <summary data-i18n="advancedHostSummary">高级：指定局域网主机 / 自定义信令地址（可选）</summary>
+            <div class="lan-advanced-body">
+              <input
+                id="broker-url-input"
+                class="broker-input"
+                type="text"
+                placeholder="默认公网信令（留空即可）；或填 wss://内网主机:8084/mqtt"
+                spellcheck="false"
+              />
+              <p class="hint" data-i18n="advancedHostHint">
+                说明：GitHub Pages 为 HTTPS 页面，浏览器会拦截明文 ws:// 内网 IP；如需纯离线内网 IP 探测，请配置 wss:// 或通过局域网 HTTP 打开本游戏。
+              </p>
+            </div>
+          </details>
         </div>
       </section>
 

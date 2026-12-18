@@ -25,6 +25,11 @@ const I18N = {
     connecting: "连接中...",
     waiting: "等待对手",
     connected: "2/2 已联机",
+    transportP2P: "⚡ 局域网 P2P",
+    transportRelay: "☁️ 中继通道",
+    advancedHostSummary: "高级：指定局域网主机 / 自定义信令地址（可选）",
+    advancedHostHint:
+      "说明：GitHub Pages 为 HTTPS 页面，浏览器会拦截明文 ws:// 内网 IP；如需纯离线内网 IP 探测，请配置 wss:// 或通过局域网 HTTP 打开本游戏。",
     host: "房主",
     guest: "客机",
     p1Tag: "玩家 1",
@@ -90,6 +95,11 @@ const I18N = {
     connecting: "Connecting...",
     waiting: "Waiting",
     connected: "2/2 Connected",
+    transportP2P: "⚡ LAN P2P",
+    transportRelay: "☁️ Relay",
+    advancedHostSummary: "Advanced: Custom LAN Host / Signaling URL (Optional)",
+    advancedHostHint:
+      "Note: HTTPS pages block insecure ws:// LAN IPs (Mixed Content). Use wss:// or open via local HTTP for offline LAN IP probing.",
     host: "Host",
     guest: "Guest",
     p1Tag: "P1",
@@ -268,6 +278,10 @@ const el = {
   lanDot: document.getElementById("lan-dot"),
   lanPanel: document.getElementById("lan-panel"),
   lanBadge: document.getElementById("lan-badge"),
+  lanTransportPill: document.getElementById("lan-transport-pill"),
+  lanRttPill: document.getElementById("lan-rtt-pill"),
+  lanDiagBar: document.getElementById("lan-diag-bar"),
+  brokerUrlInput: document.getElementById("broker-url-input"),
   btnToggleLan: document.getElementById("btn-toggle-lan"),
   lanBody: document.getElementById("lan-body"),
   lanGuide: document.getElementById("lan-guide"),
@@ -345,6 +359,9 @@ let playMode = "lan"; // "lan" | "local"
 let lanRole = "none"; // "none" | "host" | "guest"
 let lanStatus = "idle"; // "idle" | "connecting" | "waiting" | "connected"
 let activeRoomCode = "";
+let lanTransport = "none"; // "none" | "webrtc" | "relay"
+let lanRttMs = null;
+let lanDiagNote = "";
 let lanCollapsed = false;
 let localMyPick = null; // used by guest to remember own pick before reveal
 let state = createDefaultState();
@@ -678,21 +695,34 @@ function resetPeer() {
   lanRole = "none";
   lanStatus = "idle";
   activeRoomCode = "";
+  lanTransport = "none";
+  lanRttMs = null;
+  lanDiagNote = "";
 }
 
 function createPeerInstance(role) {
   resetPeer();
   lanRole = role;
   lanStatus = "connecting";
+  const customBroker = el.brokerUrlInput.value.trim();
   peer = new LanPeer({
     repoId: currentRepoId,
+    maxPlayers: 2,
     maxCodeLength: 4,
+    brokerUrl: customBroker || undefined,
     onMessage: handleLanMessage,
+    onDiagnostics: (info) => {
+      lanTransport = info.transport || "none";
+      lanRttMs = info.rttMs ?? null;
+      if (info.note) lanDiagNote = info.note;
+      render();
+    },
     onStatus: (st) => {
       if (st === "connecting" || st === "waiting") {
         lanStatus = st;
       } else if (st === "connected") {
         lanStatus = "connected";
+        lanTransport = peer?.transport || "relay";
         lanCollapsed = true;
         showToast(t("toastConnected", { code: activeRoomCode, r: state.round }));
         if (lanRole === "host") {
@@ -705,6 +735,8 @@ function createPeerInstance(role) {
         lanStatus = "idle";
         lanRole = "none";
         activeRoomCode = "";
+        lanTransport = "none";
+        lanRttMs = null;
       } else if (st === "timeout") {
         showToast(t("toastTimeout"));
         resetPeer();
@@ -715,6 +747,8 @@ function createPeerInstance(role) {
         lanStatus = "idle";
         lanRole = "none";
         activeRoomCode = "";
+        lanTransport = "none";
+        lanRttMs = null;
         lanCollapsed = false;
       }
       render();
@@ -802,10 +836,29 @@ function render() {
       ? `${t("connected")} · #${activeRoomCode}`
       : t(lanStatus);
 
+  const showTransport = lanStatus === "connected" && lanTransport !== "none";
+  el.lanTransportPill.classList.toggle("hidden", !showTransport);
+  if (showTransport) {
+    el.lanTransportPill.textContent =
+      lanTransport === "webrtc" ? t("transportP2P") : t("transportRelay");
+  }
+
+  const showRtt = lanStatus === "connected" && typeof lanRttMs === "number";
+  el.lanRttPill.classList.toggle("hidden", !showRtt);
+  if (showRtt) {
+    el.lanRttPill.textContent = `${lanRttMs}ms`;
+  }
+
+  el.lanDiagBar.classList.toggle("hidden", !lanDiagNote);
+  if (lanDiagNote) {
+    el.lanDiagBar.textContent = lanDiagNote;
+  }
+
   const isBusyOrConnected = lanStatus !== "idle";
   el.btnCreateRoom.disabled = isBusyOrConnected;
   el.btnJoinRoom.disabled = isBusyOrConnected;
   el.roomCodeInput.disabled = isBusyOrConnected;
+  el.brokerUrlInput.disabled = isBusyOrConnected;
   el.btnDisconnect.classList.toggle("hidden", lanStatus === "idle");
   el.roomCodeDisplay.classList.toggle("hidden", !activeRoomCode);
   if (activeRoomCode) {

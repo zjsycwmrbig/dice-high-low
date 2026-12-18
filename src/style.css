@@ -203,6 +203,56 @@ body {
   color: #5eead4;
 }
 
+.badge-transport {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.badge-rtt {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d1e3dc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.lan-diag-bar {
+  font-size: 0.78rem;
+  color: #cde3da;
+  background: rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  padding: 7px 10px;
+}
+
+.lan-advanced {
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  padding-top: 8px;
+}
+
+.lan-advanced summary {
+  font-size: 0.78rem;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.lan-advanced-body {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.broker-input {
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: rgba(7, 15, 13, 0.85);
+  color: var(--text);
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+}
+
 .text-btn {
   border: 0;
   background: transparent;
