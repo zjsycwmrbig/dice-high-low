@@ -22,4 +22,4 @@
 
 ## 4. 局域网联机（可选）
 - 仅支持单机时，将 `game.manifest.json -> modes` 改为 `["singleplayer"]` 并可删除 `src/lib/lan-webrtc.js`。
-- 需要局域网联机时，可基于 `src/lib/lan-webrtc.js` 的无服务器 WebRTC DataChannel 进行房主权威同步。
+- 需要局域网联机时，直接复用 `src/lib/lan-webrtc.js`：默认采用 **最多 4 位房间密钥**（默认 4 位数字房间码，如 `4827`，除非作者明确自行更改），自动完成 WebRTC P2P 握手（并在校园网/隔离 Wi-Fi 下自动兜底中继），无需玩家手动复制超长 SDP 文本。

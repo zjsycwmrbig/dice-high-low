@@ -22,7 +22,7 @@
 2. **Save Import / Export**:
    - If the game has persistent progress, provide JSON export/import so players can back up or transfer saves across devices without a backend.
 3. **LAN Multiplayer (Optional)**:
-   - If `"lan"` is declared in `modes`, prefer serverless **WebRTC DataChannel** with manual Offer/Answer code exchange (see `src/lib/lan-webrtc.js`).
+   - If `"lan"` is declared in `modes`, reuse `src/lib/lan-webrtc.js` with a **short room key of at most 4 characters** (default: 4-digit numeric code, e.g. `4827`), unless the game author explicitly customizes `maxCodeLength`. Do NOT force players to copy/paste long raw SDP strings.
 4. **Cloud Persistence (Optional)**:
    - See `docs/AI_DEV_GUIDE.md` for Private Gist / GitHub Issue patterns. Never hardcode API tokens or secrets.
 

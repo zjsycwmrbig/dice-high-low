@@ -53,42 +53,37 @@
 
         <div id="lan-body" class="lan-body">
           <p class="hint" id="lan-guide">
-            免服务器直连：房主创建房间码发给好友 → 好友粘贴后生成应答码发回房主 → 房主确认连接即可开局（仅限 2 人）。
+            极简 4 位密钥直连：房主点击「创建房间」获取 4 位房间码 → 好友输入 4 位房间码加入即可自动联机（仅限 2 人）。
           </p>
 
-          <div class="lan-role-row">
+          <div id="room-code-display" class="room-code-display hidden">
+            <span class="room-code-label" data-i18n="roomCodeLabel">当前房间码</span>
+            <strong id="room-code-value" class="room-code-value">----</strong>
+            <button id="btn-copy-code" class="btn btn-ghost btn-sm" type="button">复制</button>
+          </div>
+
+          <div class="lan-simple-row">
             <button id="btn-create-room" class="btn btn-primary" type="button">
-              1. 创建双人房间（房主）
+              创建房间（生成 4 位码）
             </button>
-            <button id="btn-join-room" class="btn btn-secondary" type="button">
-              2. 粘贴房间码加入（客机）
-            </button>
-            <button id="btn-confirm-answer" class="btn btn-accent hidden" type="button">
-              3. 房主确认应答码
-            </button>
+            <div class="join-group">
+              <input
+                id="room-code-input"
+                class="room-code-input"
+                type="text"
+                maxlength="4"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="4位码"
+                aria-label="输入最多 4 位房间密钥"
+              />
+              <button id="btn-join-room" class="btn btn-secondary" type="button">
+                加入房间
+              </button>
+            </div>
             <button id="btn-disconnect" class="btn btn-danger hidden" type="button">
               断开房间
             </button>
-          </div>
-
-          <div class="signal-box">
-            <textarea
-              id="signal-io"
-              rows="3"
-              placeholder="在此复制或粘贴房间码 / 应答码..."
-              spellcheck="false"
-            ></textarea>
-            <div class="signal-actions">
-              <button id="btn-copy-code" class="btn btn-ghost btn-sm" type="button">
-                复制握手码
-              </button>
-              <button id="btn-paste-code" class="btn btn-ghost btn-sm" type="button">
-                粘贴握手码
-              </button>
-              <button id="btn-clear-code" class="btn btn-ghost btn-sm" type="button">
-                清空
-              </button>
-            </div>
           </div>
         </div>
       </section>

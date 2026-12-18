@@ -11,19 +11,18 @@ const I18N = {
     subtitle: "仅限 2 人 · 无限轮数 · 3 骰公平对战",
     modeLan: "局域网 1v1 联机",
     modeLocal: "同屏双人对战",
-    lanTitle: "局域网双人房间（2/2 锁定）",
+    lanTitle: "局域网双人房间（4 位密钥 · 2/2 锁定）",
     lanGuide:
-      "免服务器直连：房主创建房间码发给好友 → 好友粘贴后生成应答码发回房主 → 房主确认连接即可开局（仅限 2 人）。",
-    createRoom: "1. 创建双人房间（房主）",
-    joinRoom: "2. 粘贴房间码加入（客机）",
-    confirmAnswer: "3. 房主确认应答码",
+      "极简 4 位密钥直连：房主点击「创建房间」获取 4 位房间码 → 好友输入 4 位房间码加入即可自动联机（仅限 2 人）。",
+    roomCodeLabel: "当前房间码",
+    createRoom: "创建房间（生成 4 位码）",
+    joinRoom: "加入房间",
     disconnect: "断开房间",
-    copyCode: "复制握手码",
-    pasteCode: "粘贴握手码",
-    clearCode: "清空",
+    copyCode: "复制",
     collapse: "收起",
     expand: "展开",
     idle: "未连接",
+    connecting: "连接中...",
     waiting: "等待对手",
     connected: "2/2 已联机",
     host: "房主",
@@ -59,12 +58,13 @@ const I18N = {
     defaultResult: "3 颗骰子 · 3–10 为小 · 11–18 为大",
     tripleTag: "豹子 ×2!",
     sumText: "总点数 {sum}（{dice}）",
-    toastCopied: "握手码已复制，发给好友即可",
-    toastPasted: "已粘贴握手码",
-    toastNeedCode: "请先在输入框粘贴对方发来的握手码",
-    toastOfferReady: "房间码已生成并复制到剪贴板，发给好友后等待应答码",
-    toastAnswerReady: "应答码已生成并复制到剪贴板，发回给房主确认即可",
-    toastConnected: "局域网双人房间已连接（2/2 锁定），开始第 {r} 轮！",
+    toastCopied: "4 位房间码已复制，发给好友即可",
+    toastNeedCode: "请输入最多 4 位房间码（如 4827）",
+    toastRoomCreated: "房间 {code} 已创建！把这 4 位数字告诉好友即可加入",
+    toastJoining: "正在加入房间 {code}...",
+    toastRoomFull: "该房间已有 2 名玩家，无法加入（仅限双人）",
+    toastTimeout: "未找到对应房主，请核对 4 位房间码后重试",
+    toastConnected: "双人房间 {code} 已连接（2/2 锁定），开始第 {r} 轮！",
     toastDisconnected: "局域网连接已断开",
     toastExported: "战绩存档已导出（绑定当前仓库）",
     toastImported: "战绩存档已导入",
@@ -76,19 +76,18 @@ const I18N = {
     subtitle: "2 Players Only · Endless Rounds · Fair 3-Dice Duel",
     modeLan: "LAN 1v1 Duel",
     modeLocal: "Pass & Play (2P)",
-    lanTitle: "LAN 2-Player Room (2/2 Locked)",
+    lanTitle: "LAN 2-Player Room (4-Digit Key · 2/2)",
     lanGuide:
-      "Serverless WebRTC: Host creates room code → Guest pastes to generate answer code → Host confirms to start (strictly 2 players).",
-    createRoom: "1. Create Room (Host)",
-    joinRoom: "2. Join with Code (Guest)",
-    confirmAnswer: "3. Host Confirm Answer",
+      "Simple 4-digit key: Host taps Create Room to get a 4-digit code → Guest enters the code to join automatically (strictly 2 players).",
+    roomCodeLabel: "Room Code",
+    createRoom: "Create Room (4-Digit)",
+    joinRoom: "Join Room",
     disconnect: "Disconnect",
-    copyCode: "Copy Code",
-    pasteCode: "Paste Code",
-    clearCode: "Clear",
+    copyCode: "Copy",
     collapse: "Hide",
     expand: "Show",
     idle: "Offline",
+    connecting: "Connecting...",
     waiting: "Waiting",
     connected: "2/2 Connected",
     host: "Host",
@@ -124,12 +123,13 @@ const I18N = {
     defaultResult: "3 Dice · 3–10 Small · 11–18 Big",
     tripleTag: "TRIPLE ×2!",
     sumText: "Total {sum} ({dice})",
-    toastCopied: "Signal code copied to clipboard",
-    toastPasted: "Signal code pasted",
-    toastNeedCode: "Paste the signal code from your friend first",
-    toastOfferReady: "Room code ready & copied! Send it to your friend.",
-    toastAnswerReady: "Answer code ready & copied! Send it back to Host.",
-    toastConnected: "2/2 LAN room connected! Starting Round {r}.",
+    toastCopied: "4-digit room code copied!",
+    toastNeedCode: "Enter a 1–4 character room code (e.g. 4827)",
+    toastRoomCreated: "Room {code} created! Share this 4-digit code with your friend.",
+    toastJoining: "Joining room {code}...",
+    toastRoomFull: "Room is full (strictly 2 players).",
+    toastTimeout: "Host not found. Double-check the 4-digit code.",
+    toastConnected: "2/2 Room {code} connected! Starting Round {r}.",
     toastDisconnected: "LAN connection closed",
     toastExported: "Save exported (repo-scoped)",
     toastImported: "Save imported successfully",
@@ -271,14 +271,13 @@ const el = {
   btnToggleLan: document.getElementById("btn-toggle-lan"),
   lanBody: document.getElementById("lan-body"),
   lanGuide: document.getElementById("lan-guide"),
+  roomCodeDisplay: document.getElementById("room-code-display"),
+  roomCodeValue: document.getElementById("room-code-value"),
+  roomCodeInput: document.getElementById("room-code-input"),
   btnCreateRoom: document.getElementById("btn-create-room"),
   btnJoinRoom: document.getElementById("btn-join-room"),
-  btnConfirmAnswer: document.getElementById("btn-confirm-answer"),
   btnDisconnect: document.getElementById("btn-disconnect"),
-  signalIo: document.getElementById("signal-io"),
   btnCopyCode: document.getElementById("btn-copy-code"),
-  btnPasteCode: document.getElementById("btn-paste-code"),
-  btnClearCode: document.getElementById("btn-clear-code"),
   cardP1: document.getElementById("card-p1"),
   cardP2: document.getElementById("card-p2"),
   p1RoleTag: document.getElementById("p1-role-tag"),
@@ -315,6 +314,7 @@ const el = {
 const sfx = new SoundFX();
 
 let storage = null;
+let currentRepoId = "zjsycwmrbig/dice-high-low";
 let peer = null;
 let toastTimer = null;
 let rollInterval = null;
@@ -343,7 +343,8 @@ function createDefaultState() {
 let lang = "zh-CN";
 let playMode = "lan"; // "lan" | "local"
 let lanRole = "none"; // "none" | "host" | "guest"
-let lanStatus = "idle"; // "idle" | "waiting" | "connected"
+let lanStatus = "idle"; // "idle" | "connecting" | "waiting" | "connected"
+let activeRoomCode = "";
 let lanCollapsed = false;
 let localMyPick = null; // used by guest to remember own pick before reveal
 let state = createDefaultState();
@@ -676,31 +677,44 @@ function resetPeer() {
   }
   lanRole = "none";
   lanStatus = "idle";
-  el.signalIo.value = "";
+  activeRoomCode = "";
 }
 
 function createPeerInstance(role) {
   resetPeer();
   lanRole = role;
-  lanStatus = "waiting";
+  lanStatus = "connecting";
   peer = new LanPeer({
+    repoId: currentRepoId,
+    maxCodeLength: 4,
     onMessage: handleLanMessage,
     onStatus: (st) => {
-      if (st === "connected") {
+      if (st === "connecting" || st === "waiting") {
+        lanStatus = st;
+      } else if (st === "connected") {
         lanStatus = "connected";
         lanCollapsed = true;
-        showToast(t("toastConnected", { r: state.round }));
+        showToast(t("toastConnected", { code: activeRoomCode, r: state.round }));
         if (lanRole === "host") {
           broadcastState("sync");
         } else {
           peer?.send({ type: "hello", name: el.p2Name.value.trim() || state.p2Name });
         }
-      } else if (st === "disconnected" || st === "failed" || st === "closed") {
+      } else if (st === "room-full") {
+        showToast(t("toastRoomFull"));
+        lanStatus = "idle";
+        lanRole = "none";
+        activeRoomCode = "";
+      } else if (st === "timeout") {
+        showToast(t("toastTimeout"));
+        resetPeer();
+      } else if (st === "disconnected") {
         if (lanStatus === "connected") {
           showToast(t("toastDisconnected"));
         }
         lanStatus = "idle";
         lanRole = "none";
+        activeRoomCode = "";
         lanCollapsed = false;
       }
       render();
@@ -752,11 +766,8 @@ function render() {
   el.lanGuide.textContent = t("lanGuide");
   el.btnCreateRoom.textContent = t("createRoom");
   el.btnJoinRoom.textContent = t("joinRoom");
-  el.btnConfirmAnswer.textContent = t("confirmAnswer");
   el.btnDisconnect.textContent = t("disconnect");
   el.btnCopyCode.textContent = t("copyCode");
-  el.btnPasteCode.textContent = t("pasteCode");
-  el.btnClearCode.textContent = t("clearCode");
   el.btnNextRound.textContent = t("nextRound");
   el.btnExport.textContent = t("exportSave");
   el.btnReset.textContent = t("resetScore");
@@ -772,17 +783,34 @@ function render() {
   el.lanBody.classList.toggle("hidden", lanCollapsed);
 
   // LAN status badges & buttons
-  el.lanDot.className = `dot ${lanStatus === "connected" ? "connected" : lanStatus === "waiting" ? "waiting" : ""}`;
-  el.lanBadge.className = `badge ${
-    lanStatus === "connected" ? "badge-ok" : lanStatus === "waiting" ? "badge-waiting" : "badge-idle"
+  el.lanDot.className = `dot ${
+    lanStatus === "connected"
+      ? "connected"
+      : lanStatus === "waiting" || lanStatus === "connecting"
+      ? "waiting"
+      : ""
   }`;
-  el.lanBadge.textContent = t(lanStatus);
+  el.lanBadge.className = `badge ${
+    lanStatus === "connected"
+      ? "badge-ok"
+      : lanStatus === "waiting" || lanStatus === "connecting"
+      ? "badge-waiting"
+      : "badge-idle"
+  }`;
+  el.lanBadge.textContent =
+    lanStatus === "connected" && activeRoomCode
+      ? `${t("connected")} · #${activeRoomCode}`
+      : t(lanStatus);
 
-  const isLockedRoom = lanStatus === "connected";
-  el.btnCreateRoom.disabled = isLockedRoom;
-  el.btnJoinRoom.disabled = isLockedRoom;
-  el.btnConfirmAnswer.classList.toggle("hidden", !(lanRole === "host" && lanStatus === "waiting"));
+  const isBusyOrConnected = lanStatus !== "idle";
+  el.btnCreateRoom.disabled = isBusyOrConnected;
+  el.btnJoinRoom.disabled = isBusyOrConnected;
+  el.roomCodeInput.disabled = isBusyOrConnected;
   el.btnDisconnect.classList.toggle("hidden", lanStatus === "idle");
+  el.roomCodeDisplay.classList.toggle("hidden", !activeRoomCode);
+  if (activeRoomCode) {
+    el.roomCodeValue.textContent = activeRoomCode;
+  }
 
   // Scoreboard
   el.roundNumber.textContent = String(state.round);
@@ -930,42 +958,21 @@ function bindEvents() {
     render();
   });
 
-  // LAN Room Actions
+  // LAN Room Actions (Short <= 4-char key)
   el.btnCreateRoom.addEventListener("click", async () => {
     try {
       createPeerInstance("host");
       render();
-      const offerCode = await peer.createHostOffer();
-      el.signalIo.value = offerCode;
+      const custom = el.roomCodeInput.value.trim();
+      const code = await peer.createRoom(custom);
+      activeRoomCode = code;
+      el.roomCodeInput.value = code;
       try {
-        await navigator.clipboard.writeText(offerCode);
+        await navigator.clipboard.writeText(code);
       } catch {
         // Clipboard permission optional
       }
-      showToast(t("toastOfferReady"));
-      render();
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  el.btnJoinRoom.addEventListener("click", async () => {
-    const code = el.signalIo.value.trim();
-    if (!code) {
-      showToast(t("toastNeedCode"));
-      return;
-    }
-    try {
-      createPeerInstance("guest");
-      render();
-      const answerCode = await peer.joinWithOffer(code);
-      el.signalIo.value = answerCode;
-      try {
-        await navigator.clipboard.writeText(answerCode);
-      } catch {
-        // Clipboard permission optional
-      }
-      showToast(t("toastAnswerReady"));
+      showToast(t("toastRoomCreated", { code }));
       render();
     } catch (err) {
       resetPeer();
@@ -974,16 +981,33 @@ function bindEvents() {
     }
   });
 
-  el.btnConfirmAnswer.addEventListener("click", async () => {
-    const code = el.signalIo.value.trim();
+  const doJoinRoom = async () => {
+    const code = el.roomCodeInput.value.trim();
     if (!code) {
       showToast(t("toastNeedCode"));
+      el.roomCodeInput.focus();
       return;
     }
     try {
-      await peer.acceptHostAnswer(code);
+      createPeerInstance("guest");
+      render();
+      const normalized = await peer.joinRoom(code);
+      activeRoomCode = normalized;
+      el.roomCodeInput.value = normalized;
+      showToast(t("toastJoining", { code: normalized }));
+      render();
     } catch (err) {
+      resetPeer();
       showToast(err.message);
+      render();
+    }
+  };
+
+  el.btnJoinRoom.addEventListener("click", doJoinRoom);
+  el.roomCodeInput.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !el.btnJoinRoom.disabled) {
+      ev.preventDefault();
+      doJoinRoom();
     }
   });
 
@@ -994,32 +1018,13 @@ function bindEvents() {
   });
 
   el.btnCopyCode.addEventListener("click", async () => {
-    const code = el.signalIo.value.trim();
-    if (!code) return;
+    if (!activeRoomCode) return;
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(activeRoomCode);
       showToast(t("toastCopied"));
     } catch {
-      el.signalIo.select();
-      document.execCommand("copy");
-      showToast(t("toastCopied"));
+      showToast(activeRoomCode);
     }
-  });
-
-  el.btnPasteCode.addEventListener("click", async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (text) {
-        el.signalIo.value = text.trim();
-        showToast(t("toastPasted"));
-      }
-    } catch {
-      el.signalIo.focus();
-    }
-  });
-
-  el.btnClearCode.addEventListener("click", () => {
-    el.signalIo.value = "";
   });
 
   // Nickname inputs
@@ -1118,6 +1123,7 @@ function bindEvents() {
 
 async function init() {
   const repoId = await resolveRepoId("./game.manifest.json");
+  currentRepoId = repoId;
   storage = new RepoStorage(repoId, SCHEMA_VERSION);
   loadSavedState();
   renderDice(state.dice);
